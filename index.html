@@ -1,0 +1,118 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>そらくらべ | 天気予報比較</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fc;color:#192f4b;font:15px system-ui,sans-serif}main,header{width:min(1040px,94%);margin:auto}nav,article{background:white;border:1px solid #e0e9f3}header,section,aside,h2,td div{display:flex;align-items:center;justify-content:space-between}header{height:74px;font-size:22px;font-weight:850;letter-spacing:1px}select,button{font:600 14px system-ui;color:inherit;background:white;border:1px solid #dae4ef;padding:10px 18px;border-radius:12px;cursor:pointer}section{margin:28px 0;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(115deg,#1665d3,#55baff);color:white;padding:32px 4%;min-height:204px}section svg{position:absolute;right:0;bottom:0;height:100%}section div{position:relative}h1{font-size:34px;margin:6px 0 21px}strong{font-size:24px}aside{margin-bottom:16px}aside div{padding:4px;background:#e3ebf7;border-radius:14px}button{background:transparent;border:none;color:#61738a}button.active{background:white;color:#1666d5;box-shadow:0 2px 6px #24487315}article{border-radius:20px;overflow:hidden;box-shadow:0 8px 30px #294b7908}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:21px 2%;border-bottom:1px solid #edf1f7;font-weight:650}th{background:#f9fbfe;color:#677b94;font-size:13px;padding-block:15px}td:first-child,th:first-child{padding-left:3%}td:nth-child(3){color:#df553e}td:nth-child(4){color:#2477dc}td:last-child{width:23%}td:nth-child(2){width:26%}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}i{display:inline-block;font:800 14px/32px system-ui;width:32px;border-radius:10px;text-align:center;color:white;margin-right:10px}b{font-size:24px;vertical-align:middle;margin-right:9px}em{width:65%;height:8px;background:#e8eff9;border-radius:6px}span{display:block;background:#489df9;height:100%;border-radius:6px}footer,small{font-size:13px;line-height:1.9;color:#627792}footer{margin:18px 4px}footer a{text-decoration:underline}
+@media(max-width:720px){section svg{opacity:.34;right:-115px}section{margin:16px 0;min-height:170px;padding:20px}h1{font-size:clamp(18px,5.3vw,26px)}header select{padding:8px;font-size:13px}strong{font-size:19px}th,td{font-size:12px;padding:16px 3px}i,em{display:none}td:first-child{width:30%}td:last-child{width:17%}td div{justify-content:center}b{display:block}button{padding:9px}small{font-size:11px}header{height:62px;font-size:18px}}
+
+aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
+.grid :is(td,th){width:auto;text-align:center;padding:13px 6px;color:inherit;white-space:nowrap;font-size:13px}
+.grid thead{position:sticky;top:0;z-index:2}
+.grid tr>:first-child{position:sticky;left:0;background:#f5f9ff;min-width:59px}
+.grid td:first-child{color:#2863ae}
+.grid td{line-height:1.8}.grid small{display:block;color:#1766bb}
+.grid tr:hover,.grid .now{background:#e7f4ff}
+.grid.week{min-width:790px}
+#picker{margin-bottom:12px}#picker select{margin-right:10px}
+@media(max-width:540px){.grid :is(td,th){font-size:11px;padding:10px 3px}.grid small{font-size:10px}aside button{padding:9px 11px}}
+</style>
+<nav><header><div>🌤️ そらくらべ</div><select aria-label="地点"><option>現在地</option><option selected>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select></header></nav>
+<main><small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary">予報を取得中…</div></section>
+<aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button></div><small id="status" aria-live="polite"></small></aside>
+<div id="picker" hidden><select aria-label="時間別の日付"><option>今日</option><option>明日</option></select><small>日本時間・過去の時間帯は参考値</small></div><article><table><thead><tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</thead><tbody></tbody></table></article>
+<footer>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。</footer></main>
+<script>
+const city=document.querySelector('select'), buttons=document.querySelectorAll('button'), body=document.querySelector('tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
+let data,day=0,request=0
+const names=['Yahoo!天気','tenki.jp','ウェザーニュース','気象庁','Open-Meteo'],marks=['Y!','天','W','気','O'],colors=['#e43248','#fa9834','#248bf0','#224882','#12aca0']
+const table=body.parentElement, head=table.tHead, original=head.innerHTML, picker=document.querySelector('#picker'), choice=picker.querySelector('select')
+choice.onchange=render
+function extended(){
+const hours=day===3, index=choice.selectedIndex, date=data.dates[index]
+const ids=data.single?[4]:hours?[1,4]:[0,1,2,3,4]
+table.className=hours?'grid':'grid week'
+head.replaceChildren()
+let header=head.insertRow()
+for(let label of [hours?'時刻':'日付',...ids.map(i=>names[i])]){
+let th=document.createElement('th');th.textContent=label;header.append(th)
+}
+hero.innerHTML=(hours?date:data.dates[0]+' 〜 '+data.dates[6])+'<h1>'+city.value+'の'+(hours?'時間別予報':'週間予報')+'</h1>'+(hours?'天気・気温・降水確率':'天気・最高 / 最低気温・降水確率')
+info.textContent=data.time+' 取得（日本時間）'
+const unit=(x,u)=>x==null?'—':x+u
+for(let k=0;k<(hours?24:7);k++){
+let tr=body.insertRow(),time=String(k).padStart(2,'0')+':00'
+tr.insertCell().textContent=hours?time:new Date(data.dates[k]).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'})
+if(hours&&!index&&k===Number(data.time.slice(0,2)))tr.className='now'
+ids.forEach((id,j)=>{
+let cell=tr.insertCell(),v=hours?data.hourly[id===4?1:0][date+'T'+time]:data.rows[id][k]
+if(!v){cell.textContent='—';return}
+let detail=document.createElement('small')
+cell.append(v[0],detail)
+detail.textContent=unit(v[1],'°C')+(hours?'':' / '+unit(v[2],'°C'))+'　'+unit(v[v.length-1],'%')
+})
+}
+}
+function render(){
+buttons.forEach((b,i)=>b.classList.toggle('active',i===day))
+picker.hidden=day!==3
+body.replaceChildren()
+document.querySelector('article').scrollTo(0,0)
+if(!data)return
+if(day>=2)return extended()
+table.className=''
+head.innerHTML=original
+const rows=data.rows.map(r=>r[day]||[]), date=new Date(data.dates[day]+'T00:00:00Z')
+const rain=rows.map(r=>r[3]).filter(Number.isFinite)
+const range=rain.length?[...new Set([Math.min(...rain),Math.max(...rain)])].join('〜')+'%':'—'
+hero.innerHTML=date.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'})+'<h1>'+city.value+'の'+buttons[day].textContent+'の天気</h1>降水確率　<strong>'+range+'</strong>'
+info.textContent=rows.filter(r=>r.length).length+'/'+(data.single?1:5)+' 件　'+data.time+' 取得（日本時間）'
+body.replaceChildren()
+rows.forEach(([w,h,l,r],i)=>{
+if(data.single&&i!==4)return
+let tr=body.insertRow(),a=document.createElement('a')
+a.href=data.urls[i];a.target='_blank';a.rel='noopener'
+a.innerHTML='<i style="background:'+colors[i]+'">'+marks[i]+'</i>'+names[i]+' ↗'
+tr.insertCell().append(a)
+let icon=document.createElement('b')
+icon.textContent=!w?'':/雪/.test(w)?'🌨️':/雨/.test(w)?'🌧️':/曇|くもり/.test(w)?/晴/.test(w)?'🌤️':'☁️':/霧/.test(w)?'🌫️':'☀️'
+tr.insertCell().append(icon,w||'取得できません')
+for(let v of [h,l])tr.insertCell().textContent=v==null?'—':v+'°C'
+tr.insertCell().innerHTML=r==null?'—':'<div><em><span style="width:'+r+'%"></span></em>'+r+'%</div>'
+})
+}
+const note=document.querySelector('#locationNote')
+const privacy=note.textContent
+function locate(){
+ return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(
+  ({coords})=>resolve([coords.latitude.toFixed(2),coords.longitude.toFixed(2)]),
+  reject,{timeout:10000,maximumAge:300000}))
+}
+async function load(){
+let id=++request
+data=null;body.replaceChildren();info.textContent='';hero.textContent='予報を取得中…'
+let point=null
+if(city.selectedIndex===0){
+ note.textContent=privacy
+ hero.textContent='現在地を確認中…'
+ try{point=await locate()}catch{
+  if(id!==request)return
+  city.selectedIndex=1
+  note.textContent='位置情報を取得できないため神奈川（横浜）を表示します。ブラウザで位置情報を許可して「現在地」を選ぶと再試行できます。'
+ }
+ if(id!==request)return
+ hero.textContent='予報を取得中…'
+}else note.textContent=''
+try{
+ const response=await (point?fetch('/api/location',{method:'POST',body:JSON.stringify(point)}):fetch('/api/'+(city.selectedIndex-1)))
+ const d=await response.json()
+ if(id!==request)return
+ d.single=!!point&&d.nearby==null
+ if(point){
+  if(!d.rows[4].length)throw Error()
+  note.textContent=d.single?'現在地付近のOpen-Meteo予報を日本時間で表示中です。5サイト比較は都市を選択してください。':'Open-Meteoは現在地付近、ほかのサイトは近隣の'+city.options[d.nearby+1].text+'の予報です。'
+ }
+ document.querySelector('footer').hidden=d.single
+ data=d;render()
+}
+catch{if(id===request)hero.innerHTML='取得に失敗しました。 <button onclick="load()">再試行</button>'}}
+buttons.forEach((b,i)=>b.onclick=()=>{day=i;render()})
+city.selectedIndex=1;city.onchange=load;load();setInterval(load,600000)
+</script></html>
