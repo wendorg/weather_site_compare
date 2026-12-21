@@ -85,6 +85,29 @@ function locate(){
   ({coords})=>resolve([coords.latitude.toFixed(2),coords.longitude.toFixed(2)]),
   reject,{timeout:10000,maximumAge:300000}))
 }
+const stations=null
+async function readJSON(url,options){
+ const res=await fetch(url,options)
+ if(!res.ok)throw Error()
+ return res.json()
+}
+async function forecast(point,index){
+ if(!stations)return point?readJSON('/api/location',{method:'POST',body:JSON.stringify(point)}):readJSON('/api/'+index)
+ const snapshot=i=>readJSON('./'+i+'.json',{cache:'no-cache'})
+ if(!point)return snapshot(index)
+ const [a,b]=point
+ const distances=stations.map(([x,y])=>111*Math.hypot(a-x,(b-y)*Math.cos(a*Math.PI/180)))
+ const min=Math.min(...distances), nearby=min<=10?distances.indexOf(min):null
+ const query=new URLSearchParams({latitude:a,longitude:b,timezone:'Asia/Tokyo',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',hourly:'weather_code,temperature_2m,precipitation_probability'})
+ const {daily:d,hourly:h}=await readJSON('https://api.open-meteo.com/v1/forecast?'+query)
+ const label=c=>c==null?'—':c<2?'晴れ':c<4?'曇り':c<50?'霧':c<71?'雨':c<80||[85,86].includes(c)?'雪':c>=95?'雷雨':'雨'
+ const base=nearby===null?null:await snapshot(nearby).catch(()=>null)
+ const result=base&&base.dates[0]===d.time[0]?base:{rows:[[],[],[],[],[]],hourly:[{},{}],urls:[null,null,null,null,'https://open-meteo.com/'],dates:d.time,time:new Date().toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})}
+ result.nearby=result===base?nearby:null
+ result.rows[4]=d.time.map((_,i)=>[label(d.weather_code[i]),d.temperature_2m_max[i],d.temperature_2m_min[i],d.precipitation_probability_max[i]])
+ result.hourly[1]=Object.fromEntries(h.time.map((t,i)=>[t,[label(h.weather_code[i]),h.temperature_2m[i],h.precipitation_probability[i]]]))
+ return result
+}
 async function load(){
 let id=++request
 data=null;body.replaceChildren();info.textContent='';hero.textContent='予報を取得中…'
@@ -101,14 +124,14 @@ if(city.selectedIndex===0){
  hero.textContent='予報を取得中…'
 }else note.textContent=''
 try{
- const response=await (point?fetch('/api/location',{method:'POST',body:JSON.stringify(point)}):fetch('/api/'+(city.selectedIndex-1)))
- const d=await response.json()
+ const d=await forecast(point,city.selectedIndex-1)
  if(id!==request)return
  d.single=!!point&&d.nearby==null
  if(point){
   if(!d.rows[4].length)throw Error()
   note.textContent=d.single?'現在地付近のOpen-Meteo予報を日本時間で表示中です。5サイト比較は都市を選択してください。':'Open-Meteoは現在地付近、ほかのサイトは近隣の'+city.options[d.nearby+1].text+'の予報です。'
  }
+ if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent='更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
  document.querySelector('footer').hidden=d.single
  data=d;render()
 }
