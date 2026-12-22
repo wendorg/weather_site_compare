@@ -46,7 +46,7 @@ const table=body.parentElement, head=table.tHead, original=head.innerHTML, picke
 choice.onchange=render
 function extended(){
 const hours=day===3, index=choice.selectedIndex, date=data.dates[index]
-const ids=data.single?[4]:hours?[1,4]:[0,1,2,3,4]
+const ids=hours?[1,4]:[0,1,2,3,4]
 table.className=hours?'grid':'grid week'
 head.replaceChildren()
 let header=head.insertRow()
@@ -82,10 +82,10 @@ const rows=data.rows.map(r=>r[day]||[]), date=new Date(data.dates[day]+'T00:00:0
 const rain=rows.map(r=>r[3]).filter(Number.isFinite)
 const range=rain.length?[...new Set([Math.min(...rain),Math.max(...rain)])].join('〜')+'%':'—'
 hero.innerHTML=date.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'})+'<h1>'+city.value+'の'+buttons[day].textContent+'の天気</h1>降水確率　<strong>'+range+'</strong>'
-info.textContent=rows.filter(r=>r.length).length+'/'+(data.single?1:5)+' 件　'+data.time+' 取得（日本時間）'
+info.textContent=rows.filter(r=>r[0]).length+'/'+5+' 件　'+data.time+' 取得（日本時間）'
 body.replaceChildren()
 rows.forEach(([w,h,l,r],i)=>{
-if(data.single&&i!==4)return
+
 let tr=body.insertRow(),a=document.createElement('a')
 a.href=data.urls[i];a.target='_blank';a.rel='noopener'
 a.innerHTML='<i style="background:'+colors[i]+'">'+marks[i]+'</i>'+names[i]+' ↗'
@@ -110,19 +110,27 @@ async function readJSON(url,options){
  if(!res.ok)throw Error()
  return res.json()
 }
-async function forecast(point,index){
- if(!stations)return point?readJSON('/api/location',{method:'POST',body:JSON.stringify(point)}):readJSON('/api/'+index)
- const snapshot=i=>readJSON('./'+i+'.json',{cache:'no-cache'})
- if(!point)return snapshot(index)
+async function forecast(point,index,place){
+ if(!point)return readJSON(stations?'./'+index+'.json':'/api/'+index,{cache:'no-cache'})
  const [a,b]=point
- const distances=stations.map(([x,y])=>111*Math.hypot(a-x,(b-y)*Math.cos(a*Math.PI/180)))
- const min=Math.min(...distances), nearby=min<=10?distances.indexOf(min):null
+ if(!place){
+  const list=await getPlaces()
+  const distance=r=>Math.hypot(a-r[3],(b-r[4])*Math.cos(a*Math.PI/180))
+  place=list.reduce((best,r)=>distance(r)<distance(best)?r:best)
+ }
+ const region=place[6]
+ const snapshot=readJSON(stations?'./'+region+'.json':'/api/region/'+region,{cache:'no-cache'})
  const query=new URLSearchParams({latitude:a,longitude:b,timezone:'Asia/Tokyo',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',hourly:'weather_code,temperature_2m,precipitation_probability'})
- const {daily:d,hourly:h}=await readJSON('https://api.open-meteo.com/v1/forecast?'+query)
+ const [result,local]=await Promise.all([snapshot,readJSON('https://api.open-meteo.com/v1/forecast?'+query).catch(()=>null)])
+ if(!local)return result
+ const {daily:d,hourly:h}=local
  const label=c=>c==null?'—':c<2?'晴れ':c<4?'曇り':c<50?'霧':c<71?'雨':c<80||[85,86].includes(c)?'雪':c>=95?'雷雨':'雨'
- const base=nearby===null?null:await snapshot(nearby).catch(()=>null)
- const result=base&&base.dates[0]===d.time[0]?base:{rows:[[],[],[],[],[]],hourly:[{},{}],urls:[null,null,null,null,'https://open-meteo.com/'],dates:d.time,time:new Date().toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'})}
- result.nearby=result===base?nearby:null
+ if(result.dates[0]!==d.time[0]){
+  const old=result.dates
+  result.rows=result.rows.map(row=>d.time.map(date=>row[old.indexOf(date)]||[]))
+  result.dates=d.time
+  result.delayed=true
+ }
  result.rows[4]=d.time.map((_,i)=>[label(d.weather_code[i]),d.temperature_2m_max[i],d.temperature_2m_min[i],d.precipitation_probability_max[i]])
  result.hourly[1]=Object.fromEntries(h.time.map((t,i)=>[t,[label(h.weather_code[i]),h.temperature_2m[i],h.precipitation_probability[i]]]))
  return result
@@ -144,16 +152,15 @@ if(city.selectedIndex===0){
  hero.textContent='予報を取得中…'
 }else note.textContent=''
 try{
- const d=await forecast(point,city.selectedIndex-1)
+ const d=await forecast(point,city.selectedIndex-1,place)
  if(id!==request)return
- d.single=!!point&&d.nearby==null
  if(point){
-  if(!d.rows[4].length)throw Error()
-  if(place)note.textContent=place[0]+' '+place[1]+'の役所付近の予報（Open-Meteo）です。'+(d.single?'':'他の予報は近隣の'+city.options[d.nearby+1].text+'が対象です。')
-  else note.textContent=d.single?'現在地付近のOpen-Meteo予報を日本時間で表示中です。5サイト比較は都市を選択してください。':'Open-Meteoは現在地付近、ほかのサイトは近隣の'+city.options[d.nearby+1].text+'の予報です。'
+  const location=place?place[0]+' '+place[1]+'の役所付近':'現在地付近'
+  note.textContent='Open-Meteo：'+location+' ／ 国内4サイト：'+d.region.label+'を代表地点とする予報区（'+d.region.area+'）'
+  if(!d.rows[4].length)note.textContent+=' ／ Open-Meteo 取得失敗'
+  if(d.delayed)note.textContent+=' ／ 国内予報は更新待ちです。'
  }
- if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent='更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
- document.querySelector('footer').hidden=d.single
+ if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent+=' 更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
  data=d;render()
 }
 catch{if(id===request)hero.innerHTML='取得に失敗しました。 <button onclick="load()">再試行</button>'}}
@@ -165,12 +172,45 @@ function matching(list,region,query){
  const q=normalize(query)
  return list.filter(([p,name,kana])=>(!region||p===region)&&(!q||normalize(p+name).includes(q)||normalize(kana).includes(q)))
 }
-function selectPlace(row){
+const storageKey='sorakurabe.location.v1'
+function remember(){
+ const value=city.selectedIndex===7?'city:'+selectedPlace[5]:'quick:'+city.selectedIndex
+ try{localStorage.setItem(storageKey,value)}catch{}
+}
+async function getPlaces(){
+ if(!places){
+  const list=await readJSON('./municipalities.json')
+  if(!places){
+   places=list
+   pref.add(new Option('全国（都道府県で絞り込み）',''))
+   for(const p of new Set(places.map(r=>r[0])))pref.add(new Option(p,p))
+  }
+ }
+ return places
+}
+function setPlace(row){
  selectedPlace=row
- const index=({'14100':1,'22100':2,'13101':3,'27100':4,'23100':5,'40130':6})[row[5]]
- if(!index)city.options[7]=new Option(row[1])
- city.selectedIndex=index||7
+ city.options[7]=new Option(row[1])
+ city.selectedIndex=7
+}
+function selectPlace(row){
+ setPlace(row)
  area.close()
+ remember()
+ load()
+}
+async function start(){
+ city.selectedIndex=1
+ let value
+ try{value=localStorage.getItem(storageKey)}catch{}
+ if(/^quick:[0-6]$/.test(value))city.selectedIndex=Number(value.slice(6))
+ else if(value&&value.startsWith('city:')){
+  try{
+   const row=(await getPlaces()).find(r=>r[5]===value.slice(5))
+   if(request)return
+   if(row)setPlace(row)
+  }catch{if(request)return}
+ }
  load()
 }
 function filterPlaces(){
@@ -197,14 +237,12 @@ document.querySelector('#choose').onclick=async()=>{
  if(!places){
   counter.textContent='全国の地点を読み込み中…'
   try{
-   places=await readJSON('./municipalities.json')
-   pref.add(new Option('全国（都道府県で絞り込み）',''))
-   for(const p of new Set(places.map(r=>r[0])))pref.add(new Option(p,p))
+   await getPlaces()
   }catch{counter.textContent='読み込めませんでした。閉じて再度お試しください。';return}
  }
  pref.value=''
  search.value=''
  filterPlaces()
 }
-city.selectedIndex=1;city.onchange=load;load();setInterval(load,600000)
+city.onchange=()=>{remember();load()};start();setInterval(load,600000)
 </script></html>

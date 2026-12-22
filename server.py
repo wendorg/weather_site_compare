@@ -9,9 +9,15 @@ cities=[
 ('27/6200','6/30','27127','osaka','270000',34.70,135.50),
 ('23/5110','5/26','23106','aichi','230000',35.17,136.90),
 ('40/8210','9/43','40133','fukuoka','400000',33.59,130.40)]
+regions=json.loads(Path(__file__).with_name('regions.json').read_text())
 cache={}
 def get(i,point=None):
-    y,t,c,p,j,a,b=cities[i]
+    region=regions.get(i)
+    if region:
+        y,t,c,j,a,b=[region[k] for k in ('y','t','c','office','lat','lon')]
+        p=''
+    else:
+        y,t,c,p,j,a,b=cities[i]
     nearby=None
     if point:
         import math
@@ -23,6 +29,8 @@ def get(i,point=None):
     now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     if not point and i in cache and (now-cache[i][0]).total_seconds()<600 and cache[i][0].date()==now.date():return cache[i][1]
     urls=[f'https://weather.yahoo.co.jp/weather/jp/{y}.html',f'https://tenki.jp/forecast/{t}/{y.split("/")[1]}/{c}/',f'https://weathernews.jp/onebox/tenki/{p}/{c}/',f'https://www.jma.go.jp/bosai/forecast/data/forecast/{j}.json',f'https://api.open-meteo.com/v1/forecast?latitude={a}&longitude={b}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo']
+    if region:
+        urls[2]=f'https://weathernews.jp/onebox/{a}/{b}/'
     days=[now.date()+dt.timedelta(days=k) for k in range(7)]
     hourly=[{},{}]
     urls.append(urls[1]+'1hour.html')
@@ -33,10 +41,23 @@ def get(i,point=None):
     def symbol(code):
         return {'101':'晴時々曇','102':'晴一時雨','110':'晴のち曇','111':'晴のち曇','201':'曇時々晴','202':'曇一時雨','203':'曇時々雨','210':'曇のち晴','211':'曇のち晴','212':'曇のち雨','214':'曇のち雨','313':'雨のち曇'}.get(code,{'1':'晴れ','2':'曇り','3':'雨','4':'雪'}.get(code[0],'—'))
     def read(n):
+        if region and n==4:return []
         if point and nearby is None and n!=4:return []
         out=[]
         try:
             raw=subprocess.check_output(['curl','-fsSL','--max-time','10',urls[n]]).decode()
+            if n==3 and region:
+                reports=json.loads(raw)
+                for period,report in enumerate(reports):
+                    for series in report['timeSeries']:
+                        code=region['station'] if 'temps' in series['areas'][0] or 'tempsMax' in series['areas'][0] else region['zone']
+                        candidates=series['areas']
+                        match=next((a for a in candidates if a['area']['code']==code),None)
+                        if match:
+                            series['areas']=[match]
+                        elif not period:
+                            series['areas']=[]
+                raw=json.dumps(reports)
             if n<3 or n==5:
                 s=re.sub(r'<(script|style)\b.*?</\1>',' ',raw,flags=re.S|re.I)
                 s=' '.join(html.unescape(re.sub('<[^>]+>',' ',s)).replace('％','%').split())
@@ -76,6 +97,7 @@ def get(i,point=None):
                 elif n==3:
                     f,g,u=json.loads(raw)[0]['timeSeries']
                     def values(z,key):
+                        if not z['areas']:return []
                         return [(x[11:13],int(v)) for x,v in zip(z['timeDefines'],z['areas'][0][key]) if x.startswith(date) and v]
                     w=next(v for x,v in zip(f['timeDefines'],f['areas'][0]['weathers']) if x.startswith(date)).replace('　','')
                     r=max((v for _,v in values(g,'pops')),default=None)
@@ -93,8 +115,8 @@ def get(i,point=None):
     with ThreadPoolExecutor(6) as pool: rows=list(pool.map(read,range(6)))[:5]
     urls[3]='https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code='+j
     urls[4]='https://open-meteo.com/'
-    data=json.dumps(dict(nearby=nearby,hourly=hourly,rows=rows,urls=urls,dates=list(map(str,days)),time=now.strftime('%H:%M')),ensure_ascii=False).encode()
-    if not point and all(len(row)==7 for row in rows):cache[i]=(now,data)
+    data=json.dumps(dict(region=region,nearby=nearby,hourly=hourly,rows=rows,urls=urls,dates=list(map(str,days)),time=now.strftime('%H:%M')),ensure_ascii=False).encode()
+    if not point and all(len(row)==7 for row in (rows[:4] if region else rows)):cache[i]=(now,data)
     return data
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -114,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/municipalities.json':body=Path(__file__).with_name('municipalities.json').read_bytes();mime='application/json'
         elif self.path=='/':body=Path(__file__).with_name('index.html').read_bytes();mime='text/html'
+        elif self.path.startswith('/api/region/') and self.path[12:] in regions:body=get(self.path[12:]);mime='application/json'
         elif re.fullmatch('/api/[0-5]',self.path):body=get(int(self.path[-1]));mime='application/json'
         else:return self.send_error(404)
         self.send_response(200)

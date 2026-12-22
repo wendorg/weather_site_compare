@@ -14,3 +14,23 @@ page = Path('index.html').read_text().replace('const stations=null', 'const stat
 (output / 'index.html').write_text(page)
 
 (output / 'municipalities.json').write_bytes(Path('municipalities.json').read_bytes())
+
+from concurrent.futures import ThreadPoolExecutor
+from server import regions
+import time
+
+def publish_region(code):
+    time.sleep(1)
+    data = json.loads(get(code))
+    if not all(data['rows'][:4]):
+        time.sleep(3)
+        data = json.loads(get(code))
+    print(code, list(map(len, data['rows'][:4])), len(data['hourly'][0]), flush=True)
+    (output / f'{code}.json').write_text(json.dumps(data, ensure_ascii=False))
+    return all(data['rows'][:4])
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    coverage = sum(pool.map(publish_region, regions))
+print('Complete regions:', coverage, '/', len(regions))
+if coverage < len(regions)*0.90:
+    raise RuntimeError('Forecast coverage too low')
