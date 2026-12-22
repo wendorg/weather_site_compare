@@ -112,7 +112,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/':body=Path(__file__).with_name('index.html').read_bytes();mime='text/html'
+        if self.path=='/municipalities.json':body=Path(__file__).with_name('municipalities.json').read_bytes();mime='application/json'
+        elif self.path=='/':body=Path(__file__).with_name('index.html').read_bytes();mime='text/html'
         elif re.fullmatch('/api/[0-5]',self.path):body=get(int(self.path[-1]));mime='application/json'
         else:return self.send_error(404)
         self.send_response(200)

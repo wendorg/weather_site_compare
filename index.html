@@ -13,14 +13,33 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 .grid.week{min-width:790px}
 #picker{margin-bottom:12px}#picker select{margin-right:10px}
 @media(max-width:540px){.grid :is(td,th){font-size:11px;padding:10px 3px}.grid small{font-size:10px}aside button{padding:9px 11px}}
+
+#area{border:0;border-radius:20px;width:min(94vw,510px);color:inherit;padding:22px;box-shadow:0 16px 70px #1235}
+#area::backdrop{background:#132e5277}
+#area h2{font-size:19px;margin:0 0 12px}
+#area input,#area select{display:block;width:100%;font:inherit;border:1px solid #cfdeef;border-radius:10px;padding:12px;margin:10px 0}
+#results{height:min(42vh,380px);overflow:auto}
+#results button{display:flex;align-items:center;justify-content:space-between;width:100%;border-radius:0;border-bottom:1px solid #edf2f7;color:#173859;text-align:left;padding:12px}
+#results button:hover,#results button:focus{background:#edf6ff}
+#choose{background:#1764cc;color:white;margin-left:8px}
+#city{max-width:36vw;text-overflow:ellipsis}
+#area a{text-decoration:underline}
+@media(max-width:560px){header{height:auto;flex-wrap:wrap;gap:10px;padding:12px 0}header>div:last-child{display:flex;width:100%}#city{flex:1;min-width:0;max-width:none}#choose{padding:8px 12px}}
 </style>
-<nav><header><div>🌤️ そらくらべ</div><select aria-label="地点"><option>現在地</option><option selected>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select></header></nav>
+<nav><header><div>🌤️ そらくらべ</div><div><select id="city" aria-label="地点"><option>現在地</option><option selected>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select><button id="choose">全国から選ぶ</button></div></header></nav>
+<dialog id="area" aria-labelledby="areaTitle">
+<h2 id="areaTitle">市区町村を選択<button id="closeArea" aria-label="閉じる">✕</button></h2>
+<select id="pref" aria-label="都道府県"></select>
+<input type="search" id="search" placeholder="市区町村名・読みで検索（例：鎌倉、かまくら）" aria-label="市区町村名または読み">
+<small id="count" role="status"></small><div id="results"></div>
+<small>地点データ：<a href="https://github.com/code4fukui/localgovjp" target="_blank" rel="noopener">Code for FUKUI / localgovjp（CC0）</a></small>
+</dialog>
 <main><small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary">予報を取得中…</div></section>
 <aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button></div><small id="status" aria-live="polite"></small></aside>
 <div id="picker" hidden><select aria-label="時間別の日付"><option>今日</option><option>明日</option></select><small>日本時間・過去の時間帯は参考値</small></div><article><table><thead><tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</thead><tbody></tbody></table></article>
 <footer>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。</footer></main>
 <script>
-const city=document.querySelector('select'), buttons=document.querySelectorAll('button'), body=document.querySelector('tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
+const city=document.querySelector('select'), buttons=document.querySelectorAll('aside button'), body=document.querySelector('tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
 let data,day=0,request=0
 const names=['Yahoo!天気','tenki.jp','ウェザーニュース','気象庁','Open-Meteo'],marks=['Y!','天','W','気','O'],colors=['#e43248','#fa9834','#248bf0','#224882','#12aca0']
 const table=body.parentElement, head=table.tHead, original=head.innerHTML, picker=document.querySelector('#picker'), choice=picker.querySelector('select')
@@ -111,7 +130,8 @@ async function forecast(point,index){
 async function load(){
 let id=++request
 data=null;body.replaceChildren();info.textContent='';hero.textContent='予報を取得中…'
-let point=null
+const place=city.selectedIndex===7?selectedPlace:null
+let point=place?place.slice(3,5):null
 if(city.selectedIndex===0){
  note.textContent=privacy
  hero.textContent='現在地を確認中…'
@@ -129,7 +149,8 @@ try{
  d.single=!!point&&d.nearby==null
  if(point){
   if(!d.rows[4].length)throw Error()
-  note.textContent=d.single?'現在地付近のOpen-Meteo予報を日本時間で表示中です。5サイト比較は都市を選択してください。':'Open-Meteoは現在地付近、ほかのサイトは近隣の'+city.options[d.nearby+1].text+'の予報です。'
+  if(place)note.textContent=place[0]+' '+place[1]+'の役所付近の予報（Open-Meteo）です。'+(d.single?'':'他の予報は近隣の'+city.options[d.nearby+1].text+'が対象です。')
+  else note.textContent=d.single?'現在地付近のOpen-Meteo予報を日本時間で表示中です。5サイト比較は都市を選択してください。':'Open-Meteoは現在地付近、ほかのサイトは近隣の'+city.options[d.nearby+1].text+'の予報です。'
  }
  if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent='更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
  document.querySelector('footer').hidden=d.single
@@ -137,5 +158,53 @@ try{
 }
 catch{if(id===request)hero.innerHTML='取得に失敗しました。 <button onclick="load()">再試行</button>'}}
 buttons.forEach((b,i)=>b.onclick=()=>{day=i;render()})
+const area=document.querySelector('#area'),pref=document.querySelector('#pref'),search=document.querySelector('#search'),results=document.querySelector('#results'),counter=document.querySelector('#count')
+let places,selectedPlace
+const normalize=text=>text.normalize('NFKC').replace(/\s/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
+function matching(list,region,query){
+ const q=normalize(query)
+ return list.filter(([p,name,kana])=>(!region||p===region)&&(!q||normalize(p+name).includes(q)||normalize(kana).includes(q)))
+}
+function selectPlace(row){
+ selectedPlace=row
+ const index=({'14100':1,'22100':2,'13101':3,'27100':4,'23100':5,'40130':6})[row[5]]
+ if(!index)city.options[7]=new Option(row[1])
+ city.selectedIndex=index||7
+ area.close()
+ load()
+}
+function filterPlaces(){
+ if(!places)return
+ const rows=matching(places,pref.value,search.value)
+ counter.textContent=rows.length?rows.length+' 件':'該当なし。都道府県や検索語を変更してください。'
+ results.replaceChildren()
+ results.scrollTop=0
+ const fragment=document.createDocumentFragment()
+ for(const row of rows){
+  const button=document.createElement('button'),region=document.createElement('small')
+  region.textContent=row[0]
+  button.append(row[1],region)
+  button.onclick=()=>selectPlace(row)
+  fragment.append(button)
+ }
+ results.append(fragment)
+}
+pref.onchange=filterPlaces
+search.oninput=filterPlaces
+document.querySelector('#closeArea').onclick=()=>area.close()
+document.querySelector('#choose').onclick=async()=>{
+ area.showModal()
+ if(!places){
+  counter.textContent='全国の地点を読み込み中…'
+  try{
+   places=await readJSON('./municipalities.json')
+   pref.add(new Option('全国（都道府県で絞り込み）',''))
+   for(const p of new Set(places.map(r=>r[0])))pref.add(new Option(p,p))
+  }catch{counter.textContent='読み込めませんでした。閉じて再度お試しください。';return}
+ }
+ pref.value=''
+ search.value=''
+ filterPlaces()
+}
 city.selectedIndex=1;city.onchange=load;load();setInterval(load,600000)
 </script></html>
