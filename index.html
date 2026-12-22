@@ -26,7 +26,7 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 #area a{text-decoration:underline}
 @media(max-width:560px){header{height:auto;flex-wrap:wrap;gap:10px;padding:12px 0}header>div:last-child{display:flex;width:100%}#city{flex:1;min-width:0;max-width:none}#choose{padding:8px 12px}}
 </style>
-<nav><header><div>🌤️ そらくらべ</div><div><select id="city" aria-label="地点"><option>現在地</option><option selected>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select><button id="choose">全国から選ぶ</button></div></header></nav>
+<nav><header><div>🌤️ そらくらべ</div><div><select id="city" aria-label="地点"><option selected>現在地</option><option>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select><button id="choose">全国から選ぶ</button></div></header></nav>
 <dialog id="area" aria-labelledby="areaTitle">
 <h2 id="areaTitle">市区町村を選択<button id="closeArea" aria-label="閉じる">✕</button></h2>
 <select id="pref" aria-label="都道府県"></select>
@@ -200,7 +200,7 @@ function selectPlace(row){
  load()
 }
 async function start(){
- city.selectedIndex=1
+ city.selectedIndex=0
  let value
  try{value=localStorage.getItem(storageKey)}catch{}
  if(/^quick:[0-6]$/.test(value))city.selectedIndex=Number(value.slice(6))
