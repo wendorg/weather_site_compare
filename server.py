@@ -101,11 +101,14 @@ def get(i,point=None):
                         return [(x[11:13],int(v)) for x,v in zip(z['timeDefines'],z['areas'][0][key]) if x.startswith(date) and v]
                     w=next(v for x,v in zip(f['timeDefines'],f['areas'][0]['weathers']) if x.startswith(date)).replace('　','')
                     r=max((v for _,v in values(g,'pops')),default=None)
-                    temps=dict(values(u,'temps'))
+                    pairs=values(u,'temps')
+                    temps=dict(pairs)
                     h,l=temps.get('09'),temps.get('00')
+                    # A daytime-only bulletin can repeat the high in a trailing 00 slot.
+                    if pairs and pairs[0][0]=='09' and h==l:l=None
                 else:
                     prefix=rf'{day.month}月0?{day.day}日 *\( *[月火水木金土日] *\) '
-                    pattern=prefix+r'.{0,75}?(\S+) (?:最高 )?(-?\d+) *℃.{0,22}? (?:最低 )?(-?\d+) *℃.{0,70}?降水(?:確率)? ([\d% \-]+)'
+                    pattern=prefix+r'.{0,75}?(\S+) (?:(?:真冬日|冬日|夏日|真夏日|猛暑日|酷暑日|熱帯夜) )*(?:最高 )?(-?\d+) *℃.{0,22}? (?:最低 )?(-?\d+) *℃.{0,70}?降水(?:確率)? ([\d% \-]+)'
                     w,h,l,pop=re.search(pattern,s).groups()
                     r=max(map(int,re.findall(r'(\d+) *%',pop)),default=None)
                     h,l=int(h),int(l)
