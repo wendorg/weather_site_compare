@@ -36,3 +36,6 @@ with ThreadPoolExecutor(max_workers=3) as pool:
 print('Complete regions:', coverage, '/', len(regions))
 if coverage < len(regions)*0.90:
     raise RuntimeError('Forecast coverage too low')
+
+from history import build_archive
+build_archive(output)

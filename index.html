@@ -44,6 +44,17 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 .days button{padding:7px 0;font-size:13px;background:#eef4fc;border-radius:9px}
 .days button[aria-pressed=true]{background:#1562cc;color:white}
 @media(max-width:740px){#analysis{padding:14px}.metrics{grid-template-columns:repeat(2,1fr);gap:6px}.metric{padding:9px}.metric output{font-size:18px}#analysis p{font-size:14px}.days button{font-size:11px}}
+
+#past,#track{padding:18px;background:white;border-radius:18px;border:1px solid #dce7f5;margin:14px 0}
+#past h2,#track h2{font-size:17px;margin:0 0 12px;color:#174681}
+#past .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+#past p,#track p{font-size:14px;line-height:1.7;margin:10px 0 4px}
+#past a{color:#1663b8;text-decoration:underline}
+#past output{font-size:19px}
+#past-errors>div,.score-head{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-bottom:1px solid #edf1f7;padding:10px 0}
+.score-head{color:#527097}
+.grid.archive :is(th,td){white-space:normal;overflow-wrap:anywhere}
+@media(max-width:620px){aside>div{display:flex;width:100%}aside>div button{flex:auto;padding:9px 1px;font-size:12px}#past,#track{padding:12px;font-size:12px}#past .days{gap:2px}#past .days button{font-size:10px}#past output{font-size:17px}.grid.archive td:first-child{max-width:82px}}
 </style>
 <nav><header><div>🌤️ そらくらべ</div><div><select id="city" aria-label="地点"><option selected>現在地</option><option>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select><button id="choose">全国から選ぶ</button></div></header></nav>
 <dialog id="area" aria-labelledby="areaTitle">
@@ -54,7 +65,7 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <small>地点データ：<a href="https://github.com/code4fukui/localgovjp" target="_blank" rel="noopener">Code for FUKUI / localgovjp（CC0）</a></small>
 </dialog>
 <main><small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary">予報を取得中…</div></section>
-<aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button></div><small id="status" aria-live="polite"></small></aside>
+<aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button><button>過去・実績</button></div><small id="status" aria-live="polite"></small></aside>
 <div id="picker" hidden><select aria-label="時間別の日付"><option>今日</option><option>明日</option></select><small>日本時間・過去の時間帯は参考値</small></div><div id="analysis" hidden>
 <h2 id="analysis-title"></h2>
 <div class="days" aria-label="分析する日"></div>
@@ -66,7 +77,21 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <p>一致率は予報が当たる確率ではありません。例えば、5件とも「晴れ」で始まっても、夕方に雨が降る予報が含まれることがあります。雨や雪に触れた予報は別に数えています。</p>
 <p>気温差は同じ日の最高気温同士、最低気温同士の最大値と最小値の差です。降水確率は各サイトで取得できた時間帯の最大値を比べ、20%と50%なら差は30ポイントです。比較には項目ごとに2件以上必要です。対象地点や時間帯、発表時刻、週間予報の表現の簡略化も差に影響します。</p>
 </details></div>
+<div id="past" hidden>
+<h2>過去7日間の観測実績</h2>
+<div class="days" aria-label="実績の日付"></div>
+<div class="metrics"></div>
+<p id="past-note"></p><small id="past-site"></small><br>
+<small><a id="obs-source" target="_blank" rel="noopener">tenki.jp の観測記録 ↗</a> ／ <small id="obs-kind"></small>未公表・未取得は「—」で示します。</small>
+</div>
 <article><table><thead><tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</thead><tbody></tbody></table></article>
+<div id="track" hidden>
+<h2>前日予報の平均誤差・過去7日間</h2>
+<div class="score-head"><div>予報サイト</div><div>最高気温</div><div>最低気温</div></div>
+<div id="past-errors"></div>
+<p>予報と実測の差を絶対値で平均しています。小さいほど実測に近い予報です。括弧内は比較できた日数で、記録がない場合は「—」になります。</p>
+<small>前日の18時に最も近い取得回を優先し、記録がそろった回を保存します。サイトごとに予報地点や集計時間が異なるため、短期間の数値は参考値です。降水確率と日降水量は単位が異なるため、差を計算しません。</small>
+</div>
 <footer>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。
 <details id="privacy-policy">
 <summary>プライバシーポリシー・広告について</summary>
@@ -201,12 +226,125 @@ detail.textContent=unit(v[1],'°C')+(hours?'':' / '+unit(v[2],'°C'))+'　'+unit
 })
 }
 }
+const pastPanel=document.querySelector('#past')
+let archive, pastDate, pastRequest=0
+function formatValue(x,unit){return Number.isFinite(x)?x+unit:'—'}
+function errorLabel(predicted,actual){
+ if(!Number.isFinite(predicted)||!Number.isFinite(actual))return '—'
+ const diff=Math.round((predicted-actual)*10)/10
+ return diff===0?'差なし':(diff>0?'+':'')+diff+'℃'
+}
+function previousDays(){
+ const now=Date.now()+32400000
+ return Array.from({length:7},(_,k)=>new Date(now-(k+1)*86400000).toISOString().slice(0,10))
+}
+function meanError(entries,id,col){
+ const errors=[]
+ for(const [date,entry] of entries){
+  if(!entry?.asof||entry.asof.slice(0,10)>=date)continue
+  const predicted=entry.rows?.[id]?.[col],actual=entry.obs?.[col+1]
+  if(Number.isFinite(predicted)&&Number.isFinite(actual))errors.push(Math.abs(predicted-actual))
+ }
+ return errors.length?(errors.reduce((a,b)=>a+b,0)/errors.length).toFixed(1)+'℃（'+errors.length+'日）':'—'
+}
+async function showPast(){
+ const token=++pastRequest
+ const code=data.region?.y.split('/')[1]||['4610','5010','4410','6200','5110','8210'][city.selectedIndex-1]
+ hero.textContent='過去の記録を読み込み中…'
+ info.textContent=''
+ try{
+  const records=archive||await readJSON('./history.json',{cache:'no-cache'})
+  if(token!==pastRequest||day!==4||!data)return
+  archive=records
+  const dates=previousDays()
+  const entries=dates.map(date=>[date,records[date]?.[code]])
+  if(!dates.includes(pastDate))pastDate=entries.find(([,v])=>v?.obs)?.[0]||dates[0]
+  const item=records[pastDate]?.[code]||{}
+  const [station,sky,high,low,precip]=item.obs||[]
+  const prior=item.asof&&item.asof.slice(0,10)<pastDate
+  hero.textContent=pastDate.replaceAll('-','/')
+  const title=document.createElement('h1')
+  title.textContent=city.value+'の過去・実績'
+  hero.append(title,station?'観測地点　'+station:'観測記録は未取得です')
+  pastPanel.hidden=false
+  const days=pastPanel.querySelector('.days')
+  days.replaceChildren()
+  for(const date of dates){
+   const b=document.createElement('button')
+   b.textContent=date.slice(5).replace('-','/')
+   b.setAttribute('aria-pressed',String(date===pastDate))
+   b.onclick=()=>{pastDate=date;showPast()}
+   days.append(b)
+  }
+  const metrics=pastPanel.querySelector('.metrics')
+  metrics.replaceChildren()
+  for(const [label,value] of [['実況天気',sky||'—'],['最高気温',formatValue(high,'℃')],['最低気温',formatValue(low,'℃')],['日降水量',formatValue(precip,'mm')]]){
+   const div=document.createElement('div'),num=document.createElement('output')
+   div.className='metric'
+   num.textContent=value
+   div.append(label,num)
+   metrics.append(div)
+  }
+  const areaName=data.region?.label||city.value
+  document.querySelector('#past-site').textContent='予報の代表地点は'+areaName+'です。市区町村・現在地を選んだ場合も、過去の比較には予報区の代表地点を使います。'
+  info.textContent=item.asof?(prior?'前日予報':'当日予報')+'・'+item.asof+' 取得（日本時間）':'予報の保存記録なし'
+  document.querySelector('#past-note').textContent=!item.rows?'この日の予報は保存されていません。観測記録のみ表示します。':prior?'気温の下の数値は予報から実測を引いた差です。プラスは実測より高め、マイナスは低めの予報です。':'当日取得のため、一部はすでに観測された値を含みます。前日予報の平均誤差には含めません。'
+  const source=document.querySelector('#obs-source')
+  const alternate=item.obs?.[5]==='weather'
+  document.querySelector('#obs-kind').textContent=alternate?'実況天気の記録を使用。最高は夕方まで、最低は朝までの気温です。':'気温・日降水量はアメダス、天気は同名地点の実況です。'
+  source.href='https://tenki.jp/past/'+pastDate.replaceAll('-','/')+(alternate?'/weather/':'/amedas/')+(data.region?.t||['3/17','5/25','3/16','6/30','5/26','9/43'][city.selectedIndex-1])+'/'
+  body.replaceChildren()
+  table.className='grid archive'
+  head.innerHTML='<tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</tr>'
+  document.querySelector('article').hidden=!item.rows
+  const summary=document.querySelector('#past-errors')
+  summary.replaceChildren()
+  for(const [i,name] of names.entries()){
+   const row=item.rows?.[i]||[]
+   const tr=body.insertRow()
+   tr.insertCell().textContent=name
+   tr.insertCell().textContent=row[0]||'—'
+   for(const c of [1,2]){
+    const cell=tr.insertCell()
+    cell.textContent=formatValue(row[c],'℃')
+    const delta=document.createElement('small')
+    delta.textContent=errorLabel(row[c],c===1?high:low)
+    cell.append(delta)
+   }
+   tr.insertCell().textContent=formatValue(row[3],'%')
+   const line=document.createElement('div')
+   for(const t of [name,meanError(entries,i,1),meanError(entries,i,2)]){
+    const entry=document.createElement('div')
+    entry.textContent=t
+    line.append(entry)
+   }
+   summary.append(line)
+  }
+  document.querySelector('#track').hidden=false
+ }catch(e){
+  if(token!==pastRequest||day!==4)return
+  hero.textContent='過去の記録を取得できませんでした。'
+  const retry=document.createElement('button')
+  retry.textContent='再試行'
+  retry.onclick=()=>{archive=null;showPast()}
+  hero.append(retry)
+ }
+}
+
+function clearPast(){
+ pastRequest++
+ pastPanel.hidden=true
+ document.querySelector('#track').hidden=true
+ document.querySelector('article').hidden=day===4
+}
 function render(){
+clearPast()
 buttons.forEach((b,i)=>b.classList.toggle('active',i===day))
 picker.hidden=day!==3
 body.replaceChildren()
 document.querySelector('article').scrollTo(0,0)
 if(!data)return
+if(day===4){panel.hidden=true;return showPast()}
 analyzeDay()
 if(day>=2)return extended()
 table.className=''
@@ -270,7 +408,7 @@ async function forecast(point,index,place){
 }
 async function load(){
 let id=++request
-data=null;panel.hidden=true;body.replaceChildren();info.textContent='';hero.textContent='予報を取得中…'
+archive=null;clearPast();data=null;panel.hidden=true;body.replaceChildren();info.textContent='';hero.textContent='予報を取得中…'
 const place=city.selectedIndex===7?selectedPlace:null
 let point=place?place.slice(3,5):null
 if(city.selectedIndex===0){

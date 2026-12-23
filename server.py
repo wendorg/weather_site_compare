@@ -138,6 +138,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         if self.path=='/municipalities.json':body=Path(__file__).with_name('municipalities.json').read_bytes();mime='application/json'
+        elif self.path=='/history.json':
+            from history import PUBLIC, fetch
+            try:
+                body=fetch(PUBLIC).encode()
+            except subprocess.CalledProcessError:
+                body=Path(__file__).with_name('history-seed.json').read_bytes()
+            mime='application/json'
         elif self.path=='/':body=Path(__file__).with_name('index.html').read_bytes();mime='text/html'
         elif self.path.startswith('/api/region/') and self.path[12:] in regions:body=get(self.path[12:]);mime='application/json'
         elif re.fullmatch('/api/[0-5]',self.path):body=get(int(self.path[-1]));mime='application/json'
