@@ -1,4 +1,6 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>そらくらべ | 天気予報比較</title>
+<meta name="description" content="全国の天気予報を5サイトで比較。気温差、降水確率、前日の予報と観測実績を地点別に確認できます。">
+<link rel="canonical" href="https://wendorg.github.io/">
 <!-- production-adsense -->
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7fc;color:#192f4b;font:15px system-ui,sans-serif}main,header{width:min(1040px,94%);margin:auto}nav,article{background:white;border:1px solid #e0e9f3}header,section,aside,h2,td div{display:flex;align-items:center;justify-content:space-between}header{height:74px;font-size:22px;font-weight:850;letter-spacing:1px}select,button{font:600 14px system-ui;color:inherit;background:white;border:1px solid #dae4ef;padding:10px 18px;border-radius:12px;cursor:pointer}section{margin:28px 0;position:relative;overflow:hidden;border-radius:24px;background:linear-gradient(115deg,#1665d3,#55baff);color:white;padding:32px 4%;min-height:204px}section svg{position:absolute;right:0;bottom:0;height:100%}section div{position:relative}h1{font-size:34px;margin:6px 0 21px}strong{font-size:24px}aside{margin-bottom:16px}aside div{padding:4px;background:#e3ebf7;border-radius:14px}button{background:transparent;border:none;color:#61738a}button.active{background:white;color:#1666d5;box-shadow:0 2px 6px #24487315}article{border-radius:20px;overflow:hidden;box-shadow:0 8px 30px #294b7908}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:21px 2%;border-bottom:1px solid #edf1f7;font-weight:650}th{background:#f9fbfe;color:#677b94;font-size:13px;padding-block:15px}td:first-child,th:first-child{padding-left:3%}td:nth-child(3){color:#df553e}td:nth-child(4){color:#2477dc}td:last-child{width:23%}td:nth-child(2){width:26%}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}i{display:inline-block;font:800 14px/32px system-ui;width:32px;border-radius:10px;text-align:center;color:white;margin-right:10px}b{font-size:24px;vertical-align:middle;margin-right:9px}em{width:65%;height:8px;background:#e8eff9;border-radius:6px}span{display:block;background:#489df9;height:100%;border-radius:6px}footer,small{font-size:13px;line-height:1.9;color:#627792}footer{margin:18px 4px}footer a{text-decoration:underline}
@@ -55,6 +57,25 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 .score-head{color:#527097}
 .grid.archive :is(th,td){white-space:normal;overflow-wrap:anywhere}
 @media(max-width:620px){aside>div{display:flex;width:100%}aside>div button{flex:auto;padding:9px 1px;font-size:12px}#past,#track{padding:12px;font-size:12px}#past .days{gap:2px}#past .days button{font-size:10px}#past output{font-size:17px}.grid.archive td:first-child{max-width:82px}}
+
+#brief,.read-card{background:white;border:1px solid #dce7f5;border-radius:18px;padding:20px}
+#brief:empty{display:none}
+#brief h2,.read-heading{font-size:19px;margin:0 0 8px}
+#brief summary{cursor:pointer;color:#16568c;padding:13px 0;font-weight:650}
+#brief td,#brief th{width:auto;padding:10px 5px;font-size:14px}
+#brief p,.read-card p{line-height:1.8;font-size:14px}
+#brief details+details{border-top:1px solid #e4ecf6}
+#reading{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.read-card{display:flex;flex-direction:column;transition:border-color .15s}
+.read-card:hover{border-color:#357acf;text-decoration:none}
+.read-card h3{font-size:18px;line-height:1.5;margin:10px 0 0}
+.read-card small{font-weight:700;color:#1662af}
+.read-card p{margin:9px 0 14px;color:#4b647d}
+.read-card div{margin-top:auto;color:#135eb1;font-weight:650}
+.read-heading{margin-top:28px}
+.site-links{display:flex;gap:10px 22px;flex-wrap:wrap;margin:18px 0;color:#205998;font-size:14px;font-weight:600}
+#summary button{background:white;color:#174681}
+@media(max-width:650px){#reading{grid-template-columns:1fr}#brief{padding:12px}#brief td,#brief th{font-size:11px;padding:9px 3px}#brief table{table-layout:fixed}#brief td:first-child,#brief th:first-child{width:25%}.site-links{font-size:12px;gap:8px 14px}}
 </style>
 <nav><header><div>🌤️ そらくらべ</div><div><select id="city" aria-label="地点"><option selected>現在地</option><option>神奈川（横浜）</option><option>静岡（静岡市）</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option></select><button id="choose">全国から選ぶ</button></div></header></nav>
 <dialog id="area" aria-labelledby="areaTitle">
@@ -64,7 +85,10 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <small id="count" role="status"></small><div id="results"></div>
 <small>地点データ：<a href="https://github.com/code4fukui/localgovjp" target="_blank" rel="noopener">Code for FUKUI / localgovjp（CC0）</a></small>
 </dialog>
-<main><small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary">予報を取得中…</div></section>
+<main><div class="site-links"><a href="accuracy.html">予報の精度検証</a><a href="services.html">5サイトの違い</a><a href="about.html">そらくらべについて</a></div>
+<noscript><style>header>div:last-child,aside,article,#locationNote,section{display:none}</style><h1>そらくらべ</h1></noscript>
+<small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary"><h1>そらくらべ</h1>予報を取得中…</div></section>
+<div id="brief"><!-- fallback-forecast --></div>
 <aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button><button>過去・実績</button></div><small id="status" aria-live="polite"></small></aside>
 <div id="picker" hidden><select aria-label="時間別の日付"><option>今日</option><option>明日</option></select><small>日本時間・過去の時間帯は参考値</small></div><div id="analysis" hidden>
 <h2 id="analysis-title"></h2>
@@ -92,16 +116,25 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <p>予報と実測の差を絶対値で平均しています。小さいほど実測に近い予報です。括弧内は比較できた日数で、記録がない場合は「—」になります。</p>
 <small>前日の18時に最も近い取得回を優先し、記録がそろった回を保存します。サイトごとに予報地点や集計時間が異なるため、短期間の数値は参考値です。降水確率と日降水量は単位が異なるため、差を計算しません。</small>
 </div>
-<footer>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。
+<h2 class="read-heading">そらくらべの検証と使い方</h2>
+<div id="reading">
+<a class="read-card" href="accuracy.html"><small>精度検証　｜　2026年12月24日・140地点</small>
+<h3>過去の予報と実測値から見る各サイトの精度</h3>
+<p>最高気温が5サイトの予報範囲を外れたのは140地点中56地点。大阪と東京を例に、気温差の大きさとその読み方を検証します。</p><div>観測結果と集計表を見る →</div></a>
+<a class="read-card" href="services.html"><small>比較ガイド　｜　場所と時間の読み方</small>
+<h3>天気予報5サイトの特徴と違い</h3><p>同じ大阪で「晴れ」が4件、それでも雨に触れた予報は3件。実際に記録した5サイトの予報から、外出前に見るポイントを解説します。</p><div>予報の違いを読み解く →</div></a>
+</div>
+<footer><div class="site-links"><a href="about.html">運営・利用条件</a><a href="about.html#contact">お問い合わせ</a><a href="about.html#privacy">プライバシー</a></div>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。
 <details id="privacy-policy">
 <summary>プライバシーポリシー・広告について</summary>
-<p>そらくらべでは Google AdSense を利用します。Google などの第三者配信事業者は広告 Cookie を使用し、このサイトや他のサイトへの過去のアクセスに基づき、Google やそのパートナーが利用者に合わせた広告を表示することがあります。</p>
+<p>Google AdSense で広告を掲載する場合、Google などの第三者配信事業者は広告 Cookie を使用し、このサイトや他のサイトへの過去のアクセスに基づき、Google やそのパートナーが利用者に合わせた広告を表示することがあります。</p>
 <p><a href="https://myadcenter.google.com/">マイ アド センター</a>で広告のパーソナライズを無効にできます。詳しくは<a href="https://policies.google.com/technologies/partner-sites?hl=ja">Google によるデータの利用について</a>をご覧ください。</p>
 <p>現在地を選んで位置情報の利用を許可すると、緯度・経度を小数第2位に丸めて Open-Meteo に送信します。市区町村を選んだ場合は役所付近の座標を使用します。アプリは前回の地点の選択をブラウザ内に保存し、現在地の座標は保存しません。サイトデータを消去すると選択をリセットできます。</p>
 </details></footer></main>
 <script>
-const city=document.querySelector('select'), buttons=document.querySelectorAll('aside button'), body=document.querySelector('tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
-let data,day=0,request=0
+const city=document.querySelector('select'), buttons=document.querySelectorAll('aside button'), body=document.querySelector('article tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
+const tabParam=new URLSearchParams(location.search).get('tab')
+let data,day=tabParam==='past'?4:tabParam==='hourly'?3:0,request=0
 const names=['Yahoo!天気','tenki.jp','ウェザーニュース','気象庁','Open-Meteo'],marks=['Y!','天','W','気','O'],colors=['#e43248','#fa9834','#248bf0','#224882','#12aca0']
 const table=body.parentElement, head=table.tHead, original=head.innerHTML, picker=document.querySelector('#picker'), choice=picker.querySelector('select')
 choice.onchange=render
@@ -433,8 +466,9 @@ try{
  }
  if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent+=' 更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
  data=d;render()
+ document.querySelector('#brief').hidden=d.rows.some(r=>r.length)
 }
-catch{if(id===request)hero.innerHTML='取得に失敗しました。 <button onclick="load()">再試行</button>'}}
+catch{if(id===request)document.querySelector('#brief').hidden=false;if(id===request)hero.innerHTML='取得に失敗しました。 <button onclick="load()">再試行</button>'}}
 buttons.forEach((b,i)=>b.onclick=()=>{day=i;render()})
 const area=document.querySelector('#area'),pref=document.querySelector('#pref'),search=document.querySelector('#search'),results=document.querySelector('#results'),counter=document.querySelector('#count')
 let places,selectedPlace

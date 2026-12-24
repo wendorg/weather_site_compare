@@ -137,7 +137,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/municipalities.json':body=Path(__file__).with_name('municipalities.json').read_bytes();mime='application/json'
+        self.path=self.path.split('?',1)[0]
+        if self.path in ('/accuracy.html','/services.html','/about.html','/guide.css','/2026-12-24.csv'):
+            import tempfile
+            from publish import guides
+            with tempfile.TemporaryDirectory() as folder:
+                guides(Path(folder))
+                body=(Path(folder)/self.path[1:]).read_bytes()
+            mime={'.csv':'text/csv','.css':'text/css'}.get(Path(self.path).suffix,'text/html')
+        elif self.path=='/municipalities.json':body=Path(__file__).with_name('municipalities.json').read_bytes();mime='application/json'
         elif self.path=='/history.json':
             from history import PUBLIC, fetch
             try:

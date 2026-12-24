@@ -10,11 +10,8 @@ for i in range(len(cities)):
     if not any(data['rows']):
         raise RuntimeError('No forecasts')
     (output / f'{i}.json').write_text(json.dumps(data, ensure_ascii=False))
-page = Path('index.html').read_text().replace('const stations=null', 'const stations='+json.dumps([c[-2:] for c in cities]))
-page = page.replace('<!-- production-adsense -->', """<meta name="google-adsense-account" content="ca-pub-6905715547700089">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6905715547700089" crossorigin="anonymous"></script>""")
-(output / 'index.html').write_text(page)
-
+from publish import publish
+publish(output,cities)
 (output / 'municipalities.json').write_bytes(Path('municipalities.json').read_bytes())
 
 from concurrent.futures import ThreadPoolExecutor
