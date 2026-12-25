@@ -55,7 +55,7 @@ def snapshot(output):
     cards=[]
     for i,name in enumerate(['横浜','静岡','東京','大阪','名古屋','福岡']):
         d=json.loads((output/f'{i}.json').read_text())
-        rows=[r[0] if r else [None]*4 for r in d['rows']]
+        rows=[r[0] if r and r[0] else [None]*4 for r in d['rows']]
         highs=[r[1] for r in rows if r[1] is not None]
         rain=[r[3] for r in rows if r[3] is not None]
         def spread(values,unit):
@@ -67,7 +67,7 @@ def snapshot(output):
         n=sum(bool(r[0] and r[0]!='—') for r in rows)
         wet=f'{n}件のうち{count}件が雨や雪に言及。' if n else ''
         label=escape(d['dates'][0]+' '+d['time'])
-        lines=''.join(f'<tr><td>{site}</td><td>{fmt(w,"")}</td><td>{fmt(h,"℃")}</td><td>{fmt(l,"℃")}</td><td>{fmt(p,"%")}</td></tr>' for site,(w,h,l,p) in zip(NAMES,rows))
+        lines=''.join(f'<tr><td>{site}</td><td>{fmt(w,"")}</td><td>{fmt(h,"℃")}</td><td>{fmt(l,"℃")}</td><td>{fmt(p,"%")}</td></tr>' for site,(w,h,l,p) in zip(NAMES[:4]+['MET Norway'],rows))
         cards.append(f"""<details {'open' if not i else ''}><summary>{name}　{label} 取得</summary>
 <p>{wet}最高気温は{spread(highs,'℃')}、降水確率は{spread(rain,'%')}です。</p>
 <table><thead><tr><th>サイト</th><th>天気</th><th>最高</th><th>最低</th><th>降水確率</th></tr></thead><tbody>{lines}</tbody></table></details>""")

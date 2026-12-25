@@ -1,3 +1,4 @@
+from met import convert
 import datetime as dt, json, re, subprocess, html, time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
@@ -28,23 +29,23 @@ def get(i,point=None):
             y,t,c,p,j,_,_=cities[nearby]
     now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     if not point and i in cache and (now-cache[i][0]).total_seconds()<600 and cache[i][0].date()==now.date():return cache[i][1]
-    urls=[f'https://weather.yahoo.co.jp/weather/jp/{y}.html',f'https://tenki.jp/forecast/{t}/{y.split("/")[1]}/{c}/',f'https://weathernews.jp/onebox/tenki/{p}/{c}/',f'https://www.jma.go.jp/bosai/forecast/data/forecast/{j}.json',f'https://api.open-meteo.com/v1/forecast?latitude={a}&longitude={b}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo']
+    urls=[f'https://weather.yahoo.co.jp/weather/jp/{y}.html',f'https://tenki.jp/forecast/{t}/{y.split("/")[1]}/{c}/',f'https://weathernews.jp/onebox/tenki/{p}/{c}/',f'https://www.jma.go.jp/bosai/forecast/data/forecast/{j}.json',f'https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={a:.4f}&lon={b:.4f}']
     if region:
         urls[2]=f'https://weathernews.jp/onebox/{a}/{b}/'
     days=[now.date()+dt.timedelta(days=k) for k in range(7)]
     hourly=[{},{}]
     urls.append(urls[1]+'1hour.html')
-    urls[4]+='&hourly=weather_code,temperature_2m,precipitation_probability'
-    def weather(code):
-        if code is None:return '—'
-        return '晴れ' if code<2 else '曇り' if code<4 else '霧' if code<50 else '雪' if 71<=code<=77 or code in (85,86) else '雷雨' if code>=95 else '雨'
     def symbol(code):
         return {'101':'晴時々曇','102':'晴一時雨','110':'晴のち曇','111':'晴のち曇','201':'曇時々晴','202':'曇一時雨','203':'曇時々雨','210':'曇のち晴','211':'曇のち晴','212':'曇のち雨','214':'曇のち雨','313':'雨のち曇'}.get(code,{'1':'晴れ','2':'曇り','3':'雨','4':'雪'}.get(code[0],'—'))
     def read(n):
-        if region and n==4:return []
         if point and nearby is None and n!=4:return []
         out=[]
         try:
+            if n==4:
+                agent='Sorakurabe/1.0 https://wendorg.github.io/weather_site_compare/'
+                payload=subprocess.check_output(['curl','-fsSL','-A',agent,'--max-time','12',urls[n]])
+                out,hourly[1]=convert(json.loads(payload),days)
+                return out
             raw=subprocess.check_output(['curl','-fsSL','--max-time','10',urls[n]]).decode()
             if n==3 and region:
                 reports=json.loads(raw)
@@ -67,10 +68,6 @@ def get(i,point=None):
                     for k,(wx,temp,pop) in enumerate(zip(w.split(),t.split()[-24:],r.split()),1):
                         hourly[0][(base+dt.timedelta(hours=k)).strftime('%Y-%m-%dT%H:00')]=[wx,float(temp) if temp!='---' else None,int(pop) if pop.isdigit() else None]
                 return []
-            if n==4:
-                hour=json.loads(raw)['hourly']
-                for key,code,temp,pop in zip(hour['time'],hour['weather_code'],hour['temperature_2m'],hour['precipitation_probability']):
-                    hourly[1][key]=[weather(code),temp,pop]
             for idx,day in enumerate(days):
                 date=str(day)
                 if idx>=2 and n in (0,1):
@@ -89,11 +86,6 @@ def get(i,point=None):
                         return series['areas'][0][key][next(k for k,x in enumerate(series['timeDefines']) if x.startswith(date))]
                     w=symbol(item(f,'weatherCodes'))
                     h,l,r=[int(v) if v else None for v in (item(g,'tempsMax'),item(g,'tempsMin'),item(f,'pops'))]
-                elif n==4:
-                    d=json.loads(raw)['daily']
-                    k=d['time'].index(date)
-                    code,h,l,r=[d[x][k] for x in ('weather_code','temperature_2m_max','temperature_2m_min','precipitation_probability_max')]
-                    w=weather(code)
                 elif n==3:
                     f,g,u=json.loads(raw)[0]['timeSeries']
                     def values(z,key):
@@ -117,8 +109,8 @@ def get(i,point=None):
         return out
     with ThreadPoolExecutor(6) as pool: rows=list(pool.map(read,range(6)))[:5]
     urls[3]='https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code='+j
-    urls[4]='https://open-meteo.com/'
-    data=json.dumps(dict(region=region,nearby=nearby,hourly=hourly,rows=rows,urls=urls,dates=list(map(str,days)),time=now.strftime('%H:%M')),ensure_ascii=False).encode()
+    urls[4]='https://api.met.no/weatherapi/locationforecast/2.0/documentation'
+    data=json.dumps(dict(fifth='MET Norway',region=region,nearby=nearby,hourly=hourly,rows=rows,urls=urls,dates=list(map(str,days)),time=now.strftime('%H:%M')),ensure_ascii=False).encode()
     if not point and all(len(row)==7 for row in (rows[:4] if region else rows)):cache[i]=(now,data)
     return data
 class Handler(BaseHTTPRequestHandler):

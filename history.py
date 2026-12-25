@@ -72,30 +72,6 @@ def fill(history,today):
                     history[date].setdefault(code,{})['obs']=obs
     return history
 
-def meteo(codes, target):
-    """Get tomorrow's forecast at fixed public reference points, never user coordinates."""
-    results={}
-    for offset in range(0,len(codes),35):
-        group=codes[offset:offset+35]
-        lat,lon=[','.join(str(REGIONS[k][field]) for k in group) for field in ('lat','lon')]
-        keys=['weather_code','temperature_2m_max','temperature_2m_min','precipitation_probability_max']
-        url=f'https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&timezone=Asia%2FTokyo&forecast_days=2&daily='+','.join(keys)
-        try:
-            items=json.loads(fetch(url))
-            if isinstance(items,dict):items=[items]
-            if len(items)!=len(group):continue
-            for k,item in zip(group,items):
-                d=item['daily']
-                i=d['time'].index(target)
-                code,h,l,r=(d[f][i] for f in keys)
-                if code is None:continue
-                w='晴れ' if code<2 else '曇り' if code<4 else '霧' if code<50 else '雪' if 71<=code<=77 or code in (85,86) else '雷雨' if code>=95 else '雨'
-                results[k]=[w,h,l,r]
-        except (subprocess.CalledProcessError,KeyError,IndexError,ValueError,TypeError):
-            print('Open-Meteo history batch unavailable',offset)
-        time.sleep(.25)
-    return results
-
 def build_archive(output):
     today=dt.datetime.now(JST).date()
     target=str(today+dt.timedelta(days=1))
@@ -124,11 +100,9 @@ def build_archive(output):
         def distance(clock):
             h,m=map(int,clock[-5:].split(':'))
             return abs(18*60-h*60-m)
-        if prior and all(prior['rows']) and distance(prior['asof'])<=distance(d['time']):continue
-        candidates[code]=dict(asof=d['dates'][0]+' '+d['time'],rows=[r[1] if len(r)>1 else None for r in d['rows']])
-    extra=meteo([k for k in candidates if k not in SHORTCUTS],target)
+        if prior and prior.get('fifth')==d['fifth'] and all(prior['rows']) and distance(prior['asof'])<=distance(d['time']):continue
+        candidates[code]=dict(fifth=d['fifth'],asof=d['dates'][0]+' '+d['time'],rows=[r[1] if len(r)>1 else None for r in d['rows']])
     for code,entry in candidates.items():
-        if code in extra:entry['rows'][4]=extra[code]
         if sum(map(bool,entry['rows']))>=sum(map(bool,future.get(code,{}).get('rows',[]))):
             future[code]=entry
     print('Archived tomorrow:',sum(all(x['rows']) for x in future.values()),'complete')

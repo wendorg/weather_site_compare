@@ -87,7 +87,7 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 </dialog>
 <main><div class="site-links"><a href="accuracy.html">予報の精度検証</a><a href="services.html">5サイトの違い</a><a href="about.html">そらくらべについて</a></div>
 <noscript><style>header>div:last-child,aside,article,#locationNote,section{display:none}</style><h1>そらくらべ</h1></noscript>
-<small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてOpen-Meteoに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary"><h1>そらくらべ</h1>予報を取得中…</div></section>
+<small id="locationNote" role="status">現在地の緯度・経度は小数第2位に丸めてMET Norwayに送信します。</small><section><svg viewBox="0 0 460 210" aria-hidden="true"><circle cx="297" cy="88" r="81" fill="#ffffff22"/><circle cx="297" cy="88" r="65" fill="#ffffff30"/><circle cx="297" cy="88" r="51" fill="#ffda68"/><defs><path id="cloud" d="M0 50a25 25 0 0 1 29-25 42 42 0 0 1 80 9 25 25 0 1 1 9 48H29Q0 82 0 50" fill="white"/></defs><use href="#cloud" transform="translate(110 85) scale(1.35)"/><use href="#cloud" transform="translate(325 107) scale(.85)" opacity=".9"/><use href="#cloud" transform="translate(38 45) scale(.46)" opacity=".6"/></svg><div id="summary"><h1>そらくらべ</h1>予報を取得中…</div></section>
 <div id="brief"><!-- fallback-forecast --></div>
 <aside><div><button class="active">今日</button><button>明日</button><button>週間</button><button>1時間ごと</button><button>過去・実績</button></div><small id="status" aria-live="polite"></small></aside>
 <div id="picker" hidden><select aria-label="時間別の日付"><option>今日</option><option>明日</option></select><small>日本時間・過去の時間帯は参考値</small></div><div id="analysis" hidden>
@@ -96,7 +96,7 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <div class="metrics"></div>
 <p id="interpretation" aria-live="polite"></p>
 <details><summary>予報の一致率と差の読み方</summary>
-<p>時間別では同じ時刻に両サイトが公表している降水確率を比較します。すでに過ぎた時刻も含め、差が最大の時刻を示します。雨が最も降りやすい時刻とは限りません。</p>
+<p>時間別では同じ時刻に両サイトが公表している気温を比較します。すでに過ぎた時刻も含め、差が最大の時刻を示します。MET Norwayのmmはその時刻から1時間の予想降水量です。</p>
 <p>天気の文言に最初に現れる種類で集計します。例えば「晴れのち雨」は晴れ、「曇り時々晴れ」は曇りに数えます。最多の分類の件数を、分類できた件数で割って四捨五入した値が一致率です。同数で並ぶ場合は各分類の割合を示します。</p>
 <p>一致率は予報が当たる確率ではありません。例えば、5件とも「晴れ」で始まっても、夕方に雨が降る予報が含まれることがあります。雨や雪に触れた予報は別に数えています。</p>
 <p>気温差は同じ日の最高気温同士、最低気温同士の最大値と最小値の差です。降水確率は各サイトで取得できた時間帯の最大値を比べ、20%と50%なら差は30ポイントです。比較には項目ごとに2件以上必要です。対象地点や時間帯、発表時刻、週間予報の表現の簡略化も差に影響します。</p>
@@ -108,7 +108,7 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <p id="past-note"></p><small id="past-site"></small><br>
 <small><a id="obs-source" target="_blank" rel="noopener">tenki.jp の観測記録 ↗</a> ／ <small id="obs-kind"></small>未公表・未取得は「—」で示します。</small>
 </div>
-<article><table><thead><tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</thead><tbody></tbody></table></article>
+<small>MET Norwayの時系列を日本時間で集計し、最も長い天気と予報時点の気温の最大・最小を表示します。今日は残りの時間帯のみ、週間の後半は6時間間隔の値です。降水確率は提供されないため「—」としています。</small><article><table><thead><tr><th>予報サイト<th>天気<th>最高<th>最低<th>降水確率</thead><tbody></tbody></table></article>
 <div id="track" hidden>
 <h2>前日予報の平均誤差・過去7日間</h2>
 <div class="score-head"><div>予報サイト</div><div>最高気温</div><div>最低気温</div></div>
@@ -124,18 +124,18 @@ aside{flex-wrap:wrap;gap:8px}article{overflow:auto;max-height:75vh}
 <a class="read-card" href="services.html"><small>比較ガイド　｜　場所と時間の読み方</small>
 <h3>天気予報5サイトの特徴と違い</h3><p>同じ大阪で「晴れ」が4件、それでも雨に触れた予報は3件。実際に記録した5サイトの予報から、外出前に見るポイントを解説します。</p><div>予報の違いを読み解く →</div></a>
 </div>
-<footer><div class="site-links"><a href="about.html">運営・利用条件</a><a href="about.html#contact">お問い合わせ</a><a href="about.html#privacy">プライバシー</a></div>国内主要4サイトと <a href="https://open-meteo.com/">Open-Meteo</a> を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとOpen-Meteoの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。
+<footer><div class="site-links"><a href="about.html">運営・利用条件</a><a href="about.html#contact">お問い合わせ</a><a href="about.html#privacy">プライバシー</a></div>国内主要4サイトと <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation">Norwegian Meteorological Institute (MET Norway)</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>） を比較しています。掲載順は人気順位とは関係ありません。<br>週間の一部の天気は代表的な天気に簡略化しています。時間別はtenki.jpとMET Norwayの2サイトです。<br>日別の降水確率は各サイトで取得できた時間帯の最大値です。対象時間・地点・発表時刻は配信元により異なります。<br>「—」は未発表または取得できなかった値です。サイト名から配信元を確認できます。
 <details id="privacy-policy">
 <summary>プライバシーポリシー・広告について</summary>
 <p>Google AdSense で広告を掲載する場合、Google などの第三者配信事業者は広告 Cookie を使用し、このサイトや他のサイトへの過去のアクセスに基づき、Google やそのパートナーが利用者に合わせた広告を表示することがあります。</p>
 <p><a href="https://myadcenter.google.com/">マイ アド センター</a>で広告のパーソナライズを無効にできます。詳しくは<a href="https://policies.google.com/technologies/partner-sites?hl=ja">Google によるデータの利用について</a>をご覧ください。</p>
-<p>現在地を選んで位置情報の利用を許可すると、緯度・経度を小数第2位に丸めて Open-Meteo に送信します。市区町村を選んだ場合は役所付近の座標を使用します。アプリは前回の地点の選択をブラウザ内に保存し、現在地の座標は保存しません。サイトデータを消去すると選択をリセットできます。</p>
+<p>地点別の取得時には接続元IPアドレスもMET Norwayに伝わります。現在地を選んで位置情報の利用を許可すると、緯度・経度を小数第2位に丸めて MET Norway に送信します。市区町村を選んだ場合は役所付近の座標を使用します。アプリは前回の地点の選択をブラウザ内に保存し、現在地の座標は保存しません。サイトデータを消去すると選択をリセットできます。</p>
 </details></footer></main>
 <script>
 const city=document.querySelector('select'), buttons=document.querySelectorAll('aside button'), body=document.querySelector('article tbody'), info=document.querySelector('#status'), hero=document.querySelector('#summary')
 const tabParam=new URLSearchParams(location.search).get('tab')
 let data,day=tabParam==='past'?4:tabParam==='hourly'?3:0,request=0
-const names=['Yahoo!天気','tenki.jp','ウェザーニュース','気象庁','Open-Meteo'],marks=['Y!','天','W','気','O'],colors=['#e43248','#fa9834','#248bf0','#224882','#12aca0']
+const names=['Yahoo!天気','tenki.jp','ウェザーニュース','気象庁','MET Norway'],marks=['Y!','天','W','気','M'],colors=['#e43248','#fa9834','#248bf0','#224882','#12aca0']
 const table=body.parentElement, head=table.tHead, original=head.innerHTML, picker=document.querySelector('#picker'), choice=picker.querySelector('select')
 choice.onchange=render
 const panel=document.querySelector('#analysis')
@@ -185,11 +185,11 @@ function analyzeDay(){
   const paired=[]
   for(let hour=0;hour<24;hour++){
    const key=dateKey+'T'+String(hour).padStart(2,'0')+':00'
-   const [a,b]=data.hourly.map(series=>series[key]?.[2])
-   if(Number.isFinite(a)&&Number.isFinite(b))paired.push({hour,a,b,gap:Math.abs(a-b)})
+   const [a,b]=data.hourly.map(series=>series[key]?.[1])
+   if(Number.isFinite(a)&&Number.isFinite(b))paired.push({hour,a,b,gap:Math.round(Math.abs(a-b)*10)/10})
   }
   const peak=paired.sort((x,y)=>y.gap-x.gap)[0]
-  document.querySelector('#interpretation').textContent=!peak?'同じ時刻の降水確率が2サイト分そろっていません。':peak.gap===0?'比較できた'+paired.length+'時間すべてで降水確率が一致しています。':'比較できた'+paired.length+'時間のうち、降水確率の差が最も大きいのは'+peak.hour+'時'+(paired[1]?.gap===peak.gap?'など':'')+'です。tenki.jp は'+peak.a+'%、Open-Meteo は'+peak.b+'%で、'+peak.gap+'ポイントの差があります。'
+  document.querySelector('#interpretation').textContent=!peak?'同じ時刻の気温が2サイト分そろっていません。':peak.gap===0?'比較できた'+paired.length+'時間すべてで気温が一致しています。':'比較できた'+paired.length+'時間のうち、気温の差が最も大きいのは'+peak.hour+'時'+(paired[1]?.gap===peak.gap?'など':'')+'です。tenki.jp は'+peak.a+'℃、MET Norway は'+peak.b+'℃で、'+peak.gap+'℃の差があります。'
   return
  }
  const stats=data.dates.map((_,i)=>analyze(data.rows.map(r=>r[i])))
@@ -243,7 +243,7 @@ let header=head.insertRow()
 for(let label of [hours?'時刻':'日付',...ids.map(i=>names[i])]){
 let th=document.createElement('th');th.textContent=label;header.append(th)
 }
-hero.innerHTML=(hours?date:data.dates[0]+' 〜 '+data.dates[6])+'<h1>'+city.value+'の'+(hours?'時間別予報':'週間予報')+'</h1>'+(hours?'天気・気温・降水確率':'天気・最高 / 最低気温・降水確率')
+hero.innerHTML=(hours?date:data.dates[0]+' 〜 '+data.dates[6])+'<h1>'+city.value+'の'+(hours?'時間別予報':'週間予報')+'</h1>'+(hours?'天気・気温・降水確率（%）／予想降水量（mm）':'天気・最高 / 最低気温・降水確率')
 info.textContent=data.time+' 取得（日本時間）'
 const unit=(x,u)=>x==null?'—':x+u
 for(let k=0;k<(hours?24:7);k++){
@@ -255,7 +255,7 @@ let cell=tr.insertCell(),v=hours?data.hourly[id===4?1:0][date+'T'+time]:data.row
 if(!v?.length){cell.textContent='—';return}
 let detail=document.createElement('small')
 cell.append(v[0],detail)
-detail.textContent=unit(v[1],'°C')+(hours?'':' / '+unit(v[2],'°C'))+'　'+unit(v[v.length-1],'%')
+detail.textContent=unit(v[1],'°C')+(hours?'':' / '+unit(v[2],'°C'))+'　'+(hours&&id===4?unit(v[3],'mm'):unit(v[v.length-1],'%'))
 })
 }
 }
@@ -332,7 +332,9 @@ async function showPast(){
   document.querySelector('article').hidden=!item.rows
   const summary=document.querySelector('#past-errors')
   summary.replaceChildren()
-  for(const [i,name] of names.entries()){
+  for(const [i,current] of names.entries()){
+   const name=i===4?(item.fifth||'Open-Meteo'):current
+   const samples=i===4?entries.filter(([,e])=>(e?.fifth||'Open-Meteo')===name):entries
    const row=item.rows?.[i]||[]
    const tr=body.insertRow()
    tr.insertCell().textContent=name
@@ -346,7 +348,7 @@ async function showPast(){
    }
    tr.insertCell().textContent=formatValue(row[3],'%')
    const line=document.createElement('div')
-   for(const t of [name,meanError(entries,i,1),meanError(entries,i,2)]){
+   for(const t of [name,meanError(samples,i,1),meanError(samples,i,2)]){
     const entry=document.createElement('div')
     entry.textContent=t
     line.append(entry)
@@ -412,7 +414,13 @@ const stations=null
 async function readJSON(url,options){
  const res=await fetch(url,options)
  if(!res.ok)throw Error()
- return res.json()
+ const payload=await res.json()
+ if(payload.rows&&payload.fifth!=='MET Norway'){
+  payload.rows[4]=[]
+  payload.hourly[1]={}
+  payload.urls[4]='https://api.met.no/'
+ }
+ return payload
 }
 async function forecast(point,index,place){
  if(!point)return readJSON(stations?'./'+index+'.json':'/api/'+index,{cache:'no-cache'})
@@ -424,19 +432,42 @@ async function forecast(point,index,place){
  }
  const region=place[6]
  const snapshot=readJSON(stations?'./'+region+'.json':'/api/region/'+region,{cache:'no-cache'})
- const query=new URLSearchParams({latitude:a,longitude:b,timezone:'Asia/Tokyo',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',hourly:'weather_code,temperature_2m,precipitation_probability'})
- const [result,local]=await Promise.all([snapshot,readJSON('https://api.open-meteo.com/v1/forecast?'+query).catch(()=>null)])
- if(!local)return result
- const {daily:d,hourly:h}=local
- const label=c=>c==null?'—':c<2?'晴れ':c<4?'曇り':c<50?'霧':c<71?'雨':c<80||[85,86].includes(c)?'雪':c>=95?'雷雨':'雨'
- if(result.dates[0]!==d.time[0]){
-  const old=result.dates
-  result.rows=result.rows.map(row=>d.time.map(date=>row[old.indexOf(date)]||[]))
-  result.dates=d.time
+ const query=new URLSearchParams({lat:Number(a).toFixed(4),lon:Number(b).toFixed(4)})
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),10000)
+ const request=readJSON('https://api.met.no/weatherapi/locationforecast/2.0/complete?'+query,{signal:controller.signal})
+   .catch(()=>null).finally(()=>clearTimeout(timer))
+ const [result,local]=await Promise.all([snapshot,request])
+ result.fallback=true
+ if(!local?.properties?.timeseries)return result
+ const hourly={},temps={},weights={}
+ const labels={snow:'雪',sleet:'みぞれ',thunder:'雷雨',rain:'雨',cloudy:'曇り',fog:'霧',fair:'晴れ',clearsky:'晴れ'}
+ for(const step of local.properties.timeseries){
+  const key=new Date(Date.parse(step.time)+32400000).toISOString().slice(0,16)
+  const date=key.slice(0,10),d=step.data,temp=d.instant.details.air_temperature
+  if(Number.isFinite(temp))(temps[date]??=[]).push(temp)
+  const period=d.next_1_hours||d.next_6_hours
+  const code=period?.summary?.symbol_code||''
+  const label=labels[Object.keys(labels).find(k=>code.includes(k))]||'—'
+  const votes=weights[date]??={}
+  if(label!=='—')votes[label]=(votes[label]||0)+Math.min(d.next_1_hours?1:6,24-Number(key.slice(11,13)))
+  if(d.next_1_hours)hourly[key]=[label,temp,null,period.details.precipitation_amount]
+ }
+ const start=new Date(Date.now()+32400000)
+ const dates=Array.from({length:7},(_,i)=>new Date(+start+i*86400000).toISOString().slice(0,10))
+ if(!dates.some(date=>temps[date]))return result
+ if(result.dates[0]!==dates[0]){
+  result.rows=result.rows.map(row=>dates.map(date=>row[result.dates.indexOf(date)]||[]))
+  result.dates=dates
   result.delayed=true
  }
- result.rows[4]=d.time.map((_,i)=>[label(d.weather_code[i]),d.temperature_2m_max[i],d.temperature_2m_min[i],d.precipitation_probability_max[i]])
- result.hourly[1]=Object.fromEntries(h.time.map((t,i)=>[t,[label(h.weather_code[i]),h.temperature_2m[i],h.precipitation_probability[i]]]))
+ result.rows[4]=dates.map(date=>{
+  const values=temps[date],votes=weights[date]
+  if(!values)return []
+  return [Object.keys(votes).sort((a,b)=>votes[b]-votes[a])[0]||'—',Math.max(...values),Math.min(...values),null]
+ })
+ result.hourly[1]=hourly
+ result.fallback=false
  return result
 }
 async function load(){
@@ -460,8 +491,8 @@ try{
  if(id!==request)return
  if(point){
   const location=place?place[0]+' '+place[1]+'の役所付近':'現在地付近'
-  note.textContent='Open-Meteo：'+location+' ／ 国内4サイト：'+d.region.label+'を代表地点とする予報区（'+d.region.area+'）'
-  if(!d.rows[4].length)note.textContent+=' ／ Open-Meteo 取得失敗'
+  note.textContent='MET Norway：'+(d.fallback?d.region.label+'（地点別取得失敗のため代表地点）':location)+' ／ 国内4サイト：'+d.region.label+'を代表地点とする予報区（'+d.region.area+'）'
+  if(!d.rows[4].length)note.textContent+=' ／ MET Norway 取得失敗'
   if(d.delayed)note.textContent+=' ／ 国内予報は更新待ちです。'
  }
  if(stations&&d.dates[0]!==new Date(Date.now()+32400000).toISOString().slice(0,10))note.textContent+=' 更新待ちです。'+d.dates[0]+'を起点とした予報を表示しています。'
